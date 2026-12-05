@@ -7,6 +7,7 @@ const S = {
   selectedId: null,
   report: null,
   busy: false,
+  filter: "",
 };
 
 const VERDICT_COLORS = {
@@ -164,7 +165,7 @@ function bindEvents() {
     const target = event.target.closest("[data-action]");
     if (target) {
       const action = target.dataset.action;
-      if (action === "close-modal" && el.classList.contains("modal-backdrop") && event.target.closest(".modal")) return;
+      if (action === "close-modal" && target.classList.contains("modal-backdrop") && event.target.closest(".modal")) return;
       handleAction(action, target, event);
       return;
     }
@@ -174,7 +175,17 @@ function bindEvents() {
     }
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeModal();
+    if (event.key === "Escape") {
+      closeModal();
+      document.body.classList.remove("rail-open");
+      document.body.classList.remove("sidebar-open");
+    }
+  });
+  document.addEventListener("input", (event) => {
+    if (event.target && event.target.id === "scenario-filter") {
+      S.filter = event.target.value || "";
+      renderSidebar();
+    }
   });
 }
 
@@ -182,6 +193,21 @@ async function handleAction(action, el, event) {
   const id = el.dataset.id;
   try {
     if (action === "toggle-rail") { document.body.classList.toggle("rail-open"); return; }
+    if (action === "toggle-sidebar") { document.body.classList.toggle("sidebar-open"); return; }
+    if (action === "go-home") {
+      S.record = null;
+      S.selectedId = null;
+      document.body.classList.remove("sidebar-open");
+      renderAll();
+      $("#content").scrollTop = 0;
+      return;
+    }
+    if (action === "open-latest") {
+      const latest = (S.overview.decisions || [])[0];
+      if (latest) return await loadDecision(latest.id);
+      toast("No traces yet. Run a case first.", "err");
+      return;
+    }
     if (action === "run-demo") return await runDemo();
     if (action === "reset") return await resetDemo();
     if (action === "verify-ledger") return await verifyLedger();
@@ -205,7 +231,11 @@ async function handleAction(action, el, event) {
     if (action === "submit-outcome") return await submitOutcome(id);
     if (action === "copy-trace") return await copyTrace();
     if (action === "download-trace") return downloadTrace();
-    if (action === "show-report" && S.report) return showReportModal();
+    if (action === "show-report") {
+      if (S.report) return showReportModal();
+      toast("No demo report yet. Run the learning demo first.", "err");
+      return;
+    }
     if (action === "open-first") {
       const first = S.overview.scenarios[0];
       if (first) return await runScenario(first.id);
@@ -248,6 +278,7 @@ async function runScenario(id) {
     S.selectedId = record.trace.trace_id;
     S.record = record;
     S.overview = await api("/api/overview");
+    document.body.classList.remove("sidebar-open");
     renderAll();
     $("#content").scrollTop = 0;
     toast("Decision trace created · " + record.trace.decision.outcome, "ok");
@@ -261,6 +292,7 @@ async function loadDecision(id) {
   try {
     S.selectedId = id;
     S.record = await api("/api/decisions/" + id);
+    document.body.classList.remove("sidebar-open");
     renderAll();
     const content = $("#content");
     if (content) content.scrollTop = 0;
@@ -358,7 +390,23 @@ function renderSidebar() {
   $("#foot-ledger").textContent = ov.ledger.hash ? shortHash(ov.ledger.hash, 10) : "—";
   $("#engine-pill").textContent = "state v" + ov.engine.state_version;
 
-  const scenarios = ov.scenarios.map((sc) => {
+  const navOverview = $("#nav-overview");
+  const navLatest = $("#nav-latest");
+  const navReport = $("#nav-report");
+  if (navOverview) navOverview.classList.toggle("active", !S.record);
+  if (navLatest) navLatest.classList.toggle("active", !!S.record);
+  if (navReport) navReport.classList.toggle("active", false);
+  const filterInput = $("#scenario-filter");
+  if (filterInput && filterInput.value !== S.filter) filterInput.value = S.filter;
+
+  const q = S.filter.trim().toLowerCase();
+  const filtered = ov.scenarios.filter((sc) => {
+    if (!q) return true;
+    const hay = [sc.name, sc.subtitle, (sc.tags || []).join(" "), sc.id].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+
+  const scenarios = filtered.map((sc) => {
     const active = S.record && S.record.trace.case.scenario_id === sc.id;
     return `
       <div class="scenario ${active ? "selected" : ""}">
@@ -541,6 +589,20 @@ function renderHero() {
       <div class="section-note">${esc(report.fresh_case.pre_learning.conflicts.map((c) => c.claim + " conflict " + c.status).join("; "))} → ${esc(report.fresh_case.post_learning.conflicts.map((c) => c.claim + " conflict " + c.status).join("; "))}</div>
     </div>` : "";
 
+  const ov = S.overview || { scenarios: [], decisions: [], metrics: {}, ledger: {} };
+  const m = ov.metrics || {};
+  const latest = (ov.decisions || [])[0];
+  const pending = (ov.decisions || []).filter((d) => !d.outcome).length;
+  const quickCases = (ov.scenarios || []).slice(0, 4).map((sc) => `
+    <button class="quick-case" data-action="open-scenario" data-id="${esc(sc.id)}">
+      <div class="quick-case-top">
+        <span class="quick-case-name">${esc(sc.name)}</span>
+        ${sc.last_decision ? badge(sc.last_decision) : '<span class="badge">NEW</span>'}
+      </div>
+      <div class="quick-case-sub">${esc(sc.subtitle)}</div>
+      <div class="quick-case-meta">${(sc.tags || []).slice(0,2).map((t)=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+    </button>`).join("");
+
   return `
     <div class="hero">
       <div class="hero-eyebrow">Evidence → reasoning → uncertainty → decision → outcome</div>
@@ -554,8 +616,27 @@ function renderHero() {
       <div class="hero-actions">
         <button class="cta" data-action="run-demo">Run the learning demo</button>
         <button class="cta secondary" data-action="open-first">Run a single decision</button>
+        ${latest ? `<button class="cta secondary" data-action="open-latest">Open latest trace</button>` : ""}
+        ${S.report ? `<button class="cta secondary" data-action="show-report">Open last report</button>` : ""}
       </div>
+
+      <div class="overview-stats">
+        <div class="ov-stat"><div class="ov-label">Decisions</div><div class="ov-value">${(ov.decisions || []).length}</div><div class="ov-sub">stored traces</div></div>
+        <div class="ov-stat"><div class="ov-label">Pending outcomes</div><div class="ov-value">${pending}</div><div class="ov-sub">awaiting ground truth</div></div>
+        <div class="ov-stat"><div class="ov-label">Brier</div><div class="ov-value">${m.brier == null ? "—" : Number(m.brier).toFixed(3)}</div><div class="ov-sub">lower is better</div></div>
+        <div class="ov-stat"><div class="ov-label">Ledger</div><div class="ov-value ${ov.ledger && ov.ledger.valid ? "good" : ""}">${ov.ledger && ov.ledger.valid ? "Valid" : "—"}</div><div class="ov-sub">${ov.ledger && ov.ledger.events ? ov.ledger.events + " events" : "no events"}</div></div>
+      </div>
+
       ${reportTeaser}
+
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-head">
+          <div><div class="card-title">Start <span class="accent">here</span></div>
+          <div class="card-sub">Pick a case, inspect its full trace, then record an outcome to teach the engine.</div></div>
+        </div>
+        <div class="quick-cases">${quickCases}</div>
+      </div>
+
       <div class="pipeline-map">
         ${[
           ["01", "Evidence used", "Claims resolved from multiple feeds with retrieval provenance."],

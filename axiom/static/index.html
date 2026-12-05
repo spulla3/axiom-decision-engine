@@ -8,13 +8,16 @@
 </head>
 <body>
   <div class="app">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-mark">A</div>
-        <div>
-          <div class="brand-name">AXIOM</div>
-          <div class="brand-sub">SELF-AUDITING DECISION ENGINE</div>
-        </div>
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-row">
+        <button class="brand" data-action="go-home" title="Back to overview">
+          <div class="brand-mark">A</div>
+          <div>
+            <div class="brand-name">AXIOM</div>
+            <div class="brand-sub">SELF-AUDITING DECISION ENGINE</div>
+          </div>
+        </button>
+        <button class="ghost-btn sidebar-close" data-action="toggle-sidebar">Close</button>
       </div>
 
       <button class="demo-btn" data-action="run-demo">
@@ -25,11 +28,18 @@
         </span>
       </button>
 
+      <div class="side-nav">
+        <button class="side-nav-btn active" data-action="go-home" id="nav-overview">Overview</button>
+        <button class="side-nav-btn" data-action="open-latest" id="nav-latest">Latest trace</button>
+        <button class="side-nav-btn" data-action="show-report" id="nav-report">Last report</button>
+      </div>
+
       <div class="side-section">
         <div class="side-head">
           <span>Decision queue</span>
           <span class="count" id="scenario-count">7</span>
         </div>
+        <input id="scenario-filter" class="side-search" type="text" placeholder="Filter cases…" spellcheck="false">
         <div id="scenario-list" class="scenario-list">
           <div class="skeleton"></div>
           <div class="skeleton short"></div>
@@ -56,14 +66,18 @@
 
     <main class="main">
       <header class="topbar">
-        <div class="crumbs">
-          <span class="status-dot"></span>
-          <span>Decision audit console</span>
+        <div class="top-left">
+          <button class="ghost-btn menu-btn" data-action="toggle-sidebar">Menu</button>
+          <button class="crumb-home" data-action="go-home" title="Overview">
+            <span class="status-dot"></span>
+            <span class="crumb-brand">AXIOM</span>
+          </button>
           <span class="sep">/</span>
-          <span id="crumb-case" class="muted">overview</span>
+          <span id="crumb-case" class="crumb-case">overview</span>
         </div>
         <div class="top-actions">
           <div class="pill" id="engine-pill">state v1</div>
+          <button class="ghost-btn" data-action="run-demo">Run demo</button>
           <button class="ghost-btn rail-toggle" data-action="toggle-rail">Metrics</button>
           <button class="ghost-btn" data-action="verify-ledger">Verify ledger</button>
           <button class="ghost-btn danger" data-action="reset">Reset</button>
