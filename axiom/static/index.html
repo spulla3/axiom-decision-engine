@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AXIOM · Self-auditing decision engine</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <div>
+          <div class="brand-name">AXIOM</div>
+          <div class="brand-sub">SELF-AUDITING DECISION ENGINE</div>
+        </div>
+      </div>
+
+      <button class="demo-btn" data-action="run-demo">
+        <span class="demo-icon">▶</span>
+        <span>
+          <strong>Run learning demo</strong>
+          <small>6 outcomes → retrain → fresh case</small>
+        </span>
+      </button>
+
+      <div class="side-section">
+        <div class="side-head">
+          <span>Decision queue</span>
+          <span class="count" id="scenario-count">7</span>
+        </div>
+        <div id="scenario-list" class="scenario-list">
+          <div class="skeleton"></div>
+          <div class="skeleton short"></div>
+          <div class="skeleton"></div>
+        </div>
+      </div>
+
+      <div class="side-section grow">
+        <div class="side-head">
+          <span>Audit ledger</span>
+          <span class="count" id="decision-count">0</span>
+        </div>
+        <div id="decision-list" class="decision-list">
+          <div class="empty-small">No traces yet. Run a case.</div>
+        </div>
+      </div>
+
+      <div class="side-foot">
+        <div class="foot-row"><span>Engine</span><b id="foot-engine">v1.0.0</b></div>
+        <div class="foot-row"><span>Ledger tip</span><b class="mono" id="foot-ledger">—</b></div>
+        <div class="foot-note">Every decision is content-hashed and chained.</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="crumbs">
+          <span class="status-dot"></span>
+          <span>Decision audit console</span>
+          <span class="sep">/</span>
+          <span id="crumb-case" class="muted">overview</span>
+        </div>
+        <div class="top-actions">
+          <div class="pill" id="engine-pill">state v1</div>
+          <button class="ghost-btn rail-toggle" data-action="toggle-rail">Metrics</button>
+          <button class="ghost-btn" data-action="verify-ledger">Verify ledger</button>
+          <button class="ghost-btn danger" data-action="reset">Reset</button>
+        </div>
+      </header>
+      <div id="content" class="content">
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <span>Loading audit state…</span>
+        </div>
+      </div>
+    </main>
+
+    <aside class="rail" id="rail"></aside>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast" class="toast"></div>
+  <div id="busy" class="busy" hidden>
+    <div class="busy-card">
+      <div class="spinner large"></div>
+      <div>
+        <strong id="busy-title">Working…</strong>
+        <div id="busy-sub" class="muted">Rebuilding audit state</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
